@@ -26,7 +26,7 @@ const base64 = Buffer.from(JSON.stringify({ compose: file("docker-compose.yml"),
 const made = await call("compose.create", { name: app, appName: app, environmentId: environment.environmentId, composeType: "docker-compose" });
 await call("compose.import", { composeId: made.composeId, base64 });
 
-let host;
+let host, appEnv;
 async function deploy(round) {
   const before = new Set((await read("deployment.allByCompose", { composeId: made.composeId })).map((d) => d.deploymentId));
   await call("compose.deploy", { composeId: made.composeId });
@@ -38,6 +38,7 @@ async function deploy(round) {
   }
   c = await read("compose.one", { composeId: made.composeId });
   host = c.domains[0].host;
+  appEnv = c.env;
   console.log(`${round}: Dokploy ${sh("sudo docker service inspect dokploy --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'").split("@")[0]}, deployment ${d?.status}, address http://${host}`);
   if (d?.status !== "done") throw new Error("deployment did not finish");
   if (round === "first") execSync(`echo "127.0.0.1 ${host}" | sudo tee -a /etc/hosts`);
@@ -50,13 +51,14 @@ async function deploy(round) {
   console.log(`${round}: answers ${status} after ${Math.round((Date.now() - t) / 1000)} s`);
 }
 const step = (what) => {
-  const r = spawnSync("python3", ["app.py", app, what], { stdio: "inherit", env: { ...process.env, BASE: `http://${host}` } });
+  const r = spawnSync("python3", ["app.py", app, what], { stdio: "inherit", env: { ...process.env, BASE: `http://${host}`, APP_ENV: appEnv } });
   if (r.status) { console.log(sh("sudo docker ps -a")); throw new Error(`${what} failed`); }
 };
-await deploy("first"); await wait(20); step("make");
+const memory = () => console.log(sh("sudo docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'") + "\n" + sh("free -m | sed -n 2p") + "\nstopped for memory: " + sh("sudo dmesg | grep -ci 'out of memory' || true"));
+await deploy("first"); await wait(20); step("make"); memory();
 const mine = sh(`sudo docker ps -aq --filter label=com.docker.compose.project=${made.appName}`).split("\n").filter(Boolean);
 if (!mine.length) throw new Error("no containers of the app found");
 console.log(`removed ${sh(`sudo docker rm -f ${mine.join(" ")}`).split("\n").length} container(s), volumes kept`);
-await deploy("second"); await wait(20); step("check");
+await deploy("second"); await wait(20); step("check"); memory();
 console.log(sh("sudo docker ps --format '{{.Image}} {{.Status}}'"));
 console.log(`RESULT ${app} in Dokploy: passed`);

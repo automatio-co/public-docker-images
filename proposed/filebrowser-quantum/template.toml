@@ -1,0 +1,24 @@
+[variables]
+main_domain = "${domain}"
+admin_password = "${password:24}"
+
+[config]
+# The first sign-in is "admin" with this password.
+env = ["FILEBROWSER_ADMIN_PASSWORD=${admin_password}"]
+
+[[config.domains]]
+serviceName = "filebrowser-quantum"
+port = 80
+host = "${main_domain}"
+
+[[config.mounts]]
+filePath = "config.yaml"
+content = """
+server:
+  cacheDir: /home/filebrowser/data/tmp
+  sources:
+    - path: /files
+      name: Files
+      config:
+        defaultEnabled: true
+"""

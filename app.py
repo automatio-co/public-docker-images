@@ -85,4 +85,26 @@ def outline():
     i = j("POST", "/api/auth.info", headers=hd, json={}).json()["data"]; print("   user", i["user"]["email"] if "email" in i["user"] else i["user"]["name"], i["user"].get("role"))
     if what == "make": j("POST", "/api/collections.create", headers=hd, json={"name": "Kept"})
     c = [x["name"] for x in j("POST", "/api/collections.list", headers=hd, json={}).json()["data"]]; print("   collections", c); assert "Kept" in c
+def setting(k):
+    t = os.environ.get("APP_ENV") or open("run/code/.env").read()
+    return re.search(rf"^{k}=(.*)$", t, re.M).group(1).strip().strip('"')
+def rails(path, fields):
+    r = S.get(B + path); print("   page", path, r.status_code, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1])
+    t = re.search(r'name="authenticity_token" value="([^"]+)"', r.text); t = t or re.search(r'name="csrf-token" content="([^"]+)"', r.text)
+    return S.post(B + {"/registration/new": "/registration", "/sessions/new": "/sessions"}[path], data=dict(fields, authenticity_token=t.group(1) if t else ""), headers={"Origin": B, "Referer": B + path}, allow_redirects=False)
+def sure():
+    if what == "make":
+        r = rails("/registration/new", {"user[email]": M, "user[password]": P, "user[password_confirmation]": P}); print("   register", r.status_code, r.headers.get("location"), re.sub(r"<[^>]+>|\s+", " ", r.text)[:200] if r.status_code == 422 else ""); assert r.status_code == 302
+        S.cookies.clear()
+    r = rails("/sessions/new", {"email": M, "password": P}); print("   sign in", r.status_code, r.headers.get("location")); assert r.status_code in (302, 303) and "sessions" not in r.headers["location"]
+    r = S.get(B + "/"); print("   after", r.status_code, r.url, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1]); assert r.ok and "sessions/new" not in r.url
+    S.cookies.clear(); r = rails("/sessions/new", {"email": M, "password": "wrong-password"}); print("   wrong password", r.status_code, r.headers.get("location")); assert r.status_code != 302 or "sessions" in r.headers.get("location", "")
+def filebrowserquantum():
+    import urllib.parse
+    r = S.get(B + "/api/resources", params={"path": "/", "source": "Files"}); print("   without sign-in", r.status_code); assert r.status_code in (401, 403)
+    r = j("POST", "/api/auth/login", params={"username": "admin"}, headers={"X-Password": urllib.parse.quote(setting("FILEBROWSER_ADMIN_PASSWORD"))}); tok = r.text.strip().strip('"'); h = {"Authorization": "Bearer " + tok}
+    u = j("GET", "/api/users", params={"username": "self"}, headers=h).json(); print("   user", u.get("username"), "admin", (u.get("permissions") or {}).get("admin"))
+    q = {"path": "/kept.txt", "source": "Files"}
+    if what == "make": j("POST", "/api/resources", params=q, data=b"kept after a restart", headers=h)
+    r = j("GET", "/api/resources/download", params={"source": "Files", "file": "/kept.txt"}, headers=h); print("   file", r.text[:40]); assert r.text == "kept after a restart"
 globals()[app.replace("-", "")](); print("   OK", app, what)

@@ -3,15 +3,21 @@ on: { push: { branches: [template-start-check-2027-01-01], paths: [dokploy.mjs, 
 permissions: { contents: read }
 jobs:
   dokploy:
-    name: dokploy-${{ matrix.app }}
+    name: dokploy-${{ matrix.app }}-${{ matrix.size }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { app: [strapi, appsmith, baserow] }
+      matrix: { size: [4gb], app: [sure, filebrowser-quantum, appsmith, baserow] }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml --break-system-packages
+      - name: Leave as much memory as a 4 GB server has
+        if: matrix.size == '4gb'
+        run: |
+          sudo swapoff -a; sudo mkdir /hog; sudo mount -t tmpfs -o size=15G none /hog
+          take=$(( $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo) - 3500 ))
+          sudo fallocate -l ${take}M /hog/x; free -m
       - name: Install Dokploy
         run: |
           sudo systemctl stop nginx apache2 haproxy lighttpd 2>/dev/null || true

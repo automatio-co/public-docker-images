@@ -1,0 +1,22 @@
+name: one address, HTTPS
+on: { push: { branches: [template-start-check-2027-01-01], paths: [app.py, .github/workflows/ours.yml] } }
+permissions: { contents: read }
+jobs:
+  t:
+    name: https-${{ matrix.n }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: sure-new, a: "sure proposed one" }
+          - { n: sure-upstream, a: "sure 660342267aeb120ee9bb819b609ac0f511fb27df one" }
+          - { n: filebrowser-quantum, a: "filebrowser-quantum proposed one" }
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install -q requests pyyaml --break-system-packages
+      - run: bash run.sh ${{ matrix.a }}
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: "${{ matrix.n }}", path: /tmp/shot.png, if-no-files-found: ignore }
