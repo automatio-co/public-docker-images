@@ -7,7 +7,7 @@ ip=$(docker inspect edge-traefik-1 --format '{{.NetworkSettings.Networks.edge.IP
 sed "s/^127.0.0.1/$ip/" run/hosts | sudo tee -a /etc/hosts
 H=$(python3 -c "import json;print(json.load(open('run/meta.json'))['hosts'][0])")
 cd run/code; docker compose config -q || exit 1; echo "pull $(date +%T)"; timeout 600 docker compose pull -q || echo "PULL FAILED"; echo "pulled $(date +%T)"; docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
-wait_up() { s=$SECONDS; while :; do c=$(curl -sk -m 20 -L -o /tmp/p.html -w '%{http_code} %{url_effective}' https://$H/); case $c in 2*|3*) break;; esac; [ $((SECONDS-s)) -gt 600 ] && { echo "NOT UP after 600 s: $c"; docker compose ps; docker compose logs --tail 400 2>&1 | grep -iE "error|fatal|abort" | cut -c1-300 | tail -40; exit 1; }; sleep 3; done; echo "ANSWERS after $((SECONDS-s)) s: $c  title: $(grep -o '<title[^>]*>[^<]*' /tmp/p.html | head -1)"; }
+wait_up() { s=$SECONDS; while :; do c=$(curl -sk -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36' -m 20 -L -o /tmp/p.html -w '%{http_code} %{url_effective}' https://$H/); case $c in 2*|3*) break;; esac; [ $((SECONDS-s)) -gt 600 ] && { echo "NOT UP after 600 s: $c"; docker compose ps; docker compose logs --tail 400 2>&1 | grep -iE "error|fatal|abort" | cut -c1-300 | tail -40; exit 1; }; sleep 3; done; echo "ANSWERS after $((SECONDS-s)) s: $c  title: $(grep -o '<title[^>]*>[^<]*' /tmp/p.html | head -1)"; }
 up() { docker compose up -d 2>&1 | tail -2; wait_up; }
 [ -n "$FIRST" ] && { docker compose up -d $FIRST 2>&1 | tail -1; sleep 15; }
 echo "== first start"; up; sleep ${SETTLE:-20}; (cd ../..; timeout 300 python3 app.py $app make) ; a=$?

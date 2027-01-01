@@ -69,7 +69,10 @@ for i in imgs:
 compose.pop("version", None)
 allh = sorted({d["host"] for d in doms} | {pod})
 for name, s in compose["services"].items():
-    s.setdefault("pids_limit", 1024); s.setdefault("security_opt", []).append("no-new-privileges:true")
+    lim = ((s.get("deploy") or {}).get("resources") or {}).get("limits")
+    if lim is not None: lim.setdefault("pids", 1024)
+    else: s.setdefault("pids_limit", 1024)
+    s.setdefault("security_opt", []).append("no-new-privileges:true")
     lab = []
     for j, d in enumerate(doms):
         if d["serviceName"] != name: continue

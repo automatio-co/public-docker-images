@@ -10,24 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: umami-start, a: "umami 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one ghcr.io/umami-software/umami=ghcr.io/umami-software/umami:3.5.1" }
-          - { n: umami-update, a: "umami 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "umami=ghcr.io/umami-software/umami:3.5.1" }
-          - { n: changedetection-start, a: "changedetection 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one ghcr.io/dgtlmoon/changedetection.io=ghcr.io/dgtlmoon/changedetection.io:0.71.5" }
-          - { n: changedetection-update, a: "changedetection 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "changedetection=ghcr.io/dgtlmoon/changedetection.io:0.71.5" }
-          - { n: trilium-next-start, a: "trilium-next 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one triliumnext/trilium=triliumnext/trilium:v0.109.1" }
-          - { n: trilium-next-update, a: "trilium-next 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "trilium_next=triliumnext/trilium:v0.109.1" }
-          - { n: authentik-start, a: "authentik 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one dotenv:AUTHENTIK_TAG=2026.11.1" }
-          - { n: penpot-start, a: "penpot 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one penpotapp/frontend=penpotapp/frontend:2.20.2 penpotapp/backend=penpotapp/backend:2.20.2 penpotapp/exporter=penpotapp/exporter:2.20.2" }
-          - { n: penpot-update, a: "penpot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "penpot-frontend=penpotapp/frontend:2.20.2 penpot-backend=penpotapp/backend:2.20.2 penpot-exporter=penpotapp/exporter:2.20.2" }
-          - { n: arangodb-start, a: "arangodb 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one arangodb=arangodb:3.12.15" }
-          - { n: arangodb-update, a: "arangodb 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "arangodb=arangodb:3.12.15" }
-          - { n: authorizer-start, a: "authorizer 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one lakhansamani/authorizer=lakhansamani/authorizer:2.5.4" }
-          - { n: authorizer-update, a: "authorizer 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "authorizer=lakhansamani/authorizer:2.5.4" }
-          - { n: calibre-start, a: "calibre 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one linuxserver/calibre=linuxserver/calibre:9.22.0" }
-          - { n: calibre-update, a: "calibre 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "calibre=linuxserver/calibre:9.22.0" }
-          - { n: openclaw-start, a: "openclaw 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one coollabsio/openclaw=coollabsio/openclaw:2026.12.26" }
-          - { n: openclaw-update, a: "openclaw 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "openclaw=coollabsio/openclaw:2026.12.26" }
-          - { n: seaweedfs-start, a: "seaweedfs 4902cbf105d534a5c2d60c0351ec0e3609a338ed one " }
+          - { n: chatwoot-update-2, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
+          - { n: chatwoot-update-5, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.5.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.5.2;chatwoot-rails=chatwoot/chatwoot:v4.9.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.9.2;chatwoot-rails=chatwoot/chatwoot:v4.13.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.13.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
+          - { n: seaweedfs-start, a: "seaweedfs 4902cbf105d534a5c2d60c0351ec0e3609a338ed one" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml pillow --break-system-packages

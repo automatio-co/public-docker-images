@@ -5,7 +5,7 @@ app, what = sys.argv[1:3]
 import os
 B = os.environ.get("BASE")
 if not B: H = json.load(open("run/meta.json"))["hosts"]; B = "https://" + H[0]
-S = requests.Session(); S.verify = False
+S = requests.Session(); S.verify = False; S.headers['User-Agent'] = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
 M, P = "owner@example.com", "Correct-Horse-9-Battery"
 def j(m, p, ok=(200, 201, 204), **k):
     r = S.request(m, B + p, timeout=90, **k); print("  ", m, p, r.status_code, re.sub(r"\s+", " ", r.text[:160]) if r.status_code not in ok else "")
