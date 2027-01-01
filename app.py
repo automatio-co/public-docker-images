@@ -2,7 +2,9 @@
 import sys, json, requests, urllib3, time, subprocess, re
 urllib3.disable_warnings()
 app, what = sys.argv[1:3]
-H = json.load(open("run/meta.json"))["hosts"]; B = "https://" + H[0]
+import os
+B = os.environ.get("BASE")
+if not B: H = json.load(open("run/meta.json"))["hosts"]; B = "https://" + H[0]
 S = requests.Session(); S.verify = False
 M, P = "owner@example.com", "Correct-Horse-9-Battery"
 def j(m, p, ok=(200, 201, 204), **k):

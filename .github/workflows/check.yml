@@ -2,21 +2,24 @@ name: template start check
 on: { push: { branches: [template-start-check-2027-01-01] } }
 permissions: { contents: read }
 jobs:
-  t:
-    name: ${{ matrix.n }}
+  dokploy:
+    name: dokploy-${{ matrix.app }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { n: typebot-one, f: typebot-db, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
-          - { n: typebot-many, f: typebot-db, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed many baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
+      matrix: { app: [strapi, appsmith, baserow] }
     steps:
       - uses: actions/checkout@v6
-      - run: npm i --silent socket.io-client@4 && pip install -q requests pyyaml --break-system-packages
-      - run: bash run.sh ${{ matrix.a }}
-        env: { FIRST: "${{ matrix.f }}" }
-      - if: always()
-        uses: actions/upload-artifact@v6
-        with: { name: "${{ matrix.n }}", path: /tmp/shot.png, if-no-files-found: ignore }
+      - run: pip install -q requests pyyaml --break-system-packages
+      - name: Install Dokploy
+        run: |
+          sudo systemctl stop nginx apache2 haproxy lighttpd 2>/dev/null || true
+          sudo fuser -k 80/tcp 443/tcp 3000/tcp || true
+          sleep 2
+          curl -fsSL https://dokploy.com/install.sh -o install.sh
+          sudo ADVERTISE_ADDR="$(hostname -I | awk '{print $1}')" bash install.sh
+          for i in $(seq 60); do curl -fsS -o /dev/null localhost:3000/register && break; sleep 5; done
+      - run: node dokploy.mjs ${{ matrix.app }}
+      - if: failure()
+        run: sudo docker ps -a; sudo docker service logs dokploy --tail 60; for c in $(sudo docker ps -aq --filter label=com.docker.compose.project | head -4); do sudo docker logs --tail 40 $c; done
