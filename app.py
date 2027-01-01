@@ -164,7 +164,8 @@ def ghost():
     if what == "make":
         j("POST", A + "/posts/?source=html", json={"posts": [{"title": "Kept", "slug": "kept", "html": "<p>written on the old version</p>", "status": "published"}]}, headers=hd)
         j("POST", A + "/members/", json={"members": [{"email": "reader@example.com", "name": "Reader"}]}, headers=hd)
-        png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000000030001b5c3a5a10000000049454e44ae426082")
+        import zlib, struct; ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        png = b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress((b"\0" + b"\x20\x40\xc0" * 64) * 64)) + ch(b"IEND", b"")
         r = j("POST", A + "/images/upload/", files={"file": ("kept.png", png, "image/png")}, data={"purpose": "image"}, headers=hd).json(); open("run/img", "w").write(r["images"][0]["url"])
     r = S.get(B + "/kept/"); print("   post page", r.status_code); assert "written on the old version" in r.text
     m = j("GET", A + "/members/", headers=hd).json()["members"]; print("   members", [x["email"] for x in m]); assert m

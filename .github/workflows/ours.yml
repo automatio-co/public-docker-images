@@ -10,7 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: registry-start, a: "registry 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one" }
+          - { n: chatwoot-update-2, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
+          - { n: chatwoot-update-5, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.5.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.5.2;chatwoot-rails=chatwoot/chatwoot:v4.9.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.9.2;chatwoot-rails=chatwoot/chatwoot:v4.13.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.13.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
+          - { n: immich-update-db, a: "immich 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "immich-database=ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0 immich-database!command;immich-server=ghcr.io/immich-app/immich-server:v3.4.2 immich-machine-learning=ghcr.io/immich-app/immich-machine-learning:v3.4.2" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml pillow --break-system-packages
