@@ -95,6 +95,7 @@ def rails(path, fields):
     print("   fields", re.findall(r'name="([^"]+)"', form), "token", bool(t))
     return S.post(B + {"/registration/new": "/registration", "/sessions/new": "/sessions"}[path], data=dict(fields, authenticity_token=t.group(1) if t else ""), headers={"Origin": B, "Referer": B + path}, allow_redirects=False)
 def sure():
+    P = "Correct-Horse-9-Battery!"  # it wants a special character
     if what == "make":
         r = rails("/registration/new", {"user[email]": M, "user[password]": P, "user[password_confirmation]": P}); print("   register", r.status_code, r.headers.get("location"), [re.sub(r"<[^>]+>|\s+", " ", x).strip()[:300] for x in re.findall(r"(?s)text-red-600.*?</div>|<h1.*?</h1>|role=.alert.*?</div>", r.text)]); assert r.status_code == 302
         S.cookies.clear()
