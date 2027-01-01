@@ -28,15 +28,15 @@ await call("compose.import", { composeId: made.composeId, base64 });
 
 let host;
 async function deploy(round) {
-  const before = new Set((await read("compose.one", { composeId: made.composeId })).deployments?.map((d) => d.deploymentId));
+  const before = new Set((await read("deployment.allByCompose", { composeId: made.composeId })).map((d) => d.deploymentId));
   await call("compose.deploy", { composeId: made.composeId });
   let c, d;
   for (let i = 0; i < 180; i++) {
     await wait(5);
-    c = await read("compose.one", { composeId: made.composeId });
-    d = c.deployments?.find((x) => !before.has(x.deploymentId));
+    d = (await read("deployment.allByCompose", { composeId: made.composeId })).find((x) => !before.has(x.deploymentId));
     if (d && ["done", "error"].includes(d.status)) break;
   }
+  c = await read("compose.one", { composeId: made.composeId });
   host = c.domains[0].host;
   console.log(`${round}: Dokploy ${sh("sudo docker service inspect dokploy --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}'").split("@")[0]}, deployment ${d?.status}, address http://${host}`);
   if (d?.status !== "done") throw new Error("deployment did not finish");

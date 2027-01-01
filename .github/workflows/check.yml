@@ -1,5 +1,5 @@
 name: template start check
-on: { push: { branches: [template-start-check-2027-01-01] } }
+on: { push: { branches: [template-start-check-2027-01-01], paths: [dokploy.mjs, app.py, "proposed/**", .github/workflows/check.yml] } }
 permissions: { contents: read }
 jobs:
   dokploy:
