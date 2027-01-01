@@ -26,6 +26,9 @@ def vaultwarden():
     t = j("POST", "/identity/connect/token", data={"grant_type": "password", "username": M, "password": h, "scope": "api offline_access", "client_id": "web", "deviceType": 9, "deviceIdentifier": "11111111-1111-4111-8111-111111111111", "deviceName": "chrome"}, headers=hdr).json()
     a = dict(hdr, Authorization="Bearer " + t["access_token"])
     if what == "make": j("POST", "/api/folders", json={"name": enc}, headers=a)
+    if what == "check":
+        open_ = "CLOSED" not in os.environ
+        r = requests.post(B + "/identity/accounts/register/send-verification-email", json={"email": "stranger@example.com", "name": "Stranger", "receiveMarketingEmails": False}, headers=hdr, verify=False, timeout=60); print("   sign-up of a stranger", r.status_code, r.text[:160], "expected open" if open_ else "expected closed"); assert r.ok == open_
     s = j("GET", "/api/sync", headers=a).json(); f = s.get("folders") or s.get("Folders"); print("   folders", len(f)); assert len(f) == 1
 def uptimekuma():
     if what == "make":
@@ -39,6 +42,17 @@ def nextauth(extra={}):
 def calcom():
     if what == "make": j("POST", "/api/auth/setup", json={"username": "owner", "full_name": "Owner", "email_address": M, "password": P})
     nextauth()
+    if what == "make": return
+    def signup(n): return requests.post(B + "/api/auth/signup", json={"username": f"stranger{n}", "email": f"stranger{n}@example.com", "password": P, "language": "en"}, verify=False, timeout=60)
+    def page(): r = requests.get(B + "/signup", verify=False, timeout=60, allow_redirects=False); return r.status_code, r.headers.get("location")
+    r = signup(1); print("   sign-up before", r.status_code, r.text[:120], page()); assert r.status_code in (200, 201)
+    r = S.get(B + "/settings/admin/flags"); print("   switch page", r.status_code, r.url, "disable-signup" in r.text)
+    r = S.post(B + "/api/trpc/admin/toggleFeatureFlag?batch=1", json={"0": {"json": {"slug": "disable-signup", "enabled": True}}}); print("   switch", r.status_code, r.text[:200]); assert r.ok
+    for n in range(12):
+        r = signup(10 + n); 
+        if r.status_code == 403: break
+        print("   still open", r.status_code); time.sleep(10)
+    print("   sign-up after", r.status_code, r.text[:120], page(), "seconds", n * 10); assert r.status_code == 403
 def appsmith():
     h = {"X-Requested-By": "Appsmith", "Origin": B}
     for n in range(60):

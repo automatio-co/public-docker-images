@@ -10,12 +10,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: sure-new, a: "sure proposed one" }
-          - { n: sure-upstream, a: "sure 660342267aeb120ee9bb819b609ac0f511fb27df one" }
+          - { n: calcom-signup, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one" }
+          - { n: vaultwarden-signup, a: "vaultwarden 660342267aeb120ee9bb819b609ac0f511fb27df one", close: "SIGNUPS_ALLOWED=false" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml --break-system-packages
       - run: bash run.sh ${{ matrix.a }}
+        env: { CLOSE: "${{ matrix.close }}" }
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: "${{ matrix.n }}", path: /tmp/shot.png, if-no-files-found: ignore }
