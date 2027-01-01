@@ -1,0 +1,76 @@
+"""app.py <app> make|check : create an account in the app, later sign in again."""
+import sys, json, requests, urllib3, time, subprocess, re
+urllib3.disable_warnings()
+app, what = sys.argv[1:3]
+H = json.load(open("run/meta.json"))["hosts"]; B = "https://" + H[0]
+S = requests.Session(); S.verify = False
+M, P = "owner@example.com", "Correct-Horse-9-Battery"
+def j(m, p, ok=(200, 201, 204), **k):
+    r = S.request(m, B + p, timeout=90, **k); print("  ", m, p, r.status_code, re.sub(r"\s+", " ", r.text[:160]) if r.status_code not in ok else "")
+    if r.status_code not in ok: sys.exit(1)
+    return r
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True)
+def dc(c): r = sh("cd run/code && docker compose " + c); print("  ", (r.stdout + r.stderr).strip()[:600]); return r
+def vaultwarden():
+    hdr = {"Device-Type": "8", "Bitwarden-Client-Name": "web", "Bitwarden-Client-Version": "2026.1.0"}
+    import hashlib, base64
+    k = hashlib.pbkdf2_hmac("sha256", P.encode(), M.encode(), 600000); h = base64.b64encode(hashlib.pbkdf2_hmac("sha256", k, P.encode(), 1)).decode()
+    enc = "2." + "|".join(base64.b64encode(b"x" * n).decode() for n in (16, 64, 32))
+    if what == "make":
+        r = S.post(B + "/identity/accounts/register/send-verification-email", json={"email": M, "name": "Owner", "receiveMarketingEmails": False}, headers=hdr); print("   verification", r.status_code)
+        body = {"email": M, "name": "Owner", "masterPasswordHash": h, "masterPasswordHint": None, "key": enc, "userSymmetricKey": enc, "kdf": 0, "kdfIterations": 600000, "userAsymmetricKeys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}, "keys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}}
+        if r.ok and r.text.strip('"'): body["emailVerificationToken"] = r.json()
+        j("POST", "/identity/accounts/register/finish", json=body, headers=hdr)
+    t = j("POST", "/identity/connect/token", data={"grant_type": "password", "username": M, "password": h, "scope": "api offline_access", "client_id": "web", "deviceType": 9, "deviceIdentifier": "11111111-1111-4111-8111-111111111111", "deviceName": "chrome"}, headers=hdr).json()
+    a = dict(hdr, Authorization="Bearer " + t["access_token"])
+    if what == "make": j("POST", "/api/folders", json={"name": enc}, headers=a)
+    s = j("GET", "/api/sync", headers=a).json(); f = s.get("folders") or s.get("Folders"); print("   folders", len(f)); assert len(f) == 1
+def uptimekuma():
+    if what == "make":
+        i = S.get(B + "/setup-database-info"); print("   setup-database-info", i.status_code, i.text[:100])
+        j("POST", "/setup-database", json={"dbConfig": {"type": "sqlite"}}); time.sleep(25)
+    r = sh(f"NODE_TLS_REJECT_UNAUTHORIZED=0 node kuma.cjs {B} {what} owner '{P}'"); print("  ", r.stdout, r.stderr[:500]); sys.exit(r.returncode)
+def nextauth(extra={}):
+    c = j("GET", "/api/auth/csrf").json()["csrfToken"]
+    j("POST", "/api/auth/callback/credentials", data=dict({"csrfToken": c, "email": M, "password": P, "callbackUrl": B, "json": "true"}, **extra))
+    s = j("GET", "/api/auth/session").json(); print("   session", s.get("user", {}).get("email"), s.get("user", {}).get("role")); assert s["user"]["email"] == M
+def calcom():
+    if what == "make": j("POST", "/api/auth/setup", json={"username": "owner", "full_name": "Owner", "email_address": M, "password": P})
+    nextauth()
+def appsmith():
+    h = {"X-Requested-By": "Appsmith", "Origin": B}
+    S.get(B + "/api/v1/users/me", headers=h); x = S.cookies.get("XSRF-TOKEN")
+    if x: h["X-XSRF-TOKEN"] = x
+    if what == "make": j("POST", "/api/v1/users/super", ok=(200, 201, 302), data={"email": M, "password": P, "name": "Owner", "allowCollectingAnonymousData": "false", "signupForNewsletter": "false"}, headers=h, allow_redirects=False); S.cookies.clear(); S.get(B + "/api/v1/users/me", headers=h); h["X-XSRF-TOKEN"] = S.cookies.get("XSRF-TOKEN") or ""
+    r = j("POST", "/api/v1/login", ok=(200, 302), data={"username": M, "password": P}, headers=h, allow_redirects=False); print("   to", r.headers.get("location"))
+    d = j("GET", "/api/v1/users/me", headers=h).json()["data"]; print("   me", d.get("email"), d.get("isSuperUser"), d.get("version")); assert d["email"] == M
+def baserow():
+    if what == "make": j("POST", "/api/user/", json={"name": "Owner", "email": M, "password": P, "language": "en", "authenticate": True})
+    r = j("POST", "/api/user/token-auth/", json={"email": M, "password": P}).json(); print("   user", r["user"]["username"], "staff", r["user"].get("is_staff"))
+    w = j("GET", "/api/workspaces/", headers={"Authorization": "JWT " + (r.get("access_token") or r["token"])}).json(); print("   workspaces", len(w)); assert w
+def strapi():
+    if what == "make": j("POST", "/admin/register-admin", json={"firstname": "Owner", "lastname": "One", "email": M, "password": P})
+    r = j("POST", "/admin/login", json={"email": M, "password": P}).json(); print("   admin", r["data"]["user"]["email"])
+def typebot():
+    for h in H: 
+        r = S.get("https://" + h + "/", allow_redirects=True); print("   page", h, r.status_code, r.url, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1])
+    r = S.get(B + "/api/auth/csrf"); 
+    if r.ok and "csrfToken" in r.text:
+        r = S.post(B + "/api/auth/signin/nodemailer", data={"csrfToken": r.json()["csrfToken"], "email": "typebot@example.com", "callbackUrl": B, "json": "true"}, allow_redirects=False); print("   sign-in by mail", r.status_code, r.headers.get("location"), r.text[:200])
+        r = S.get(B + "/api/auth/providers"); print("   ways to sign in", r.text[:300])
+    if what == "make": dc("""exec -T typebot-db psql -U typebot -c "insert into \\"User\\"(id,email,name,\\"updatedAt\\") values('u1','owner@example.com','Owner',now())" """)
+    o = dc("""exec -T typebot-db psql -U typebot -tc "select email from \\"User\\" " """); assert M in o.stdout
+def outline():
+    for h in H:
+        r = S.get("https://" + h + "/", allow_redirects=True); print("   page", h, r.status_code, r.url, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1])
+    r = S.get(B + "/auth/oidc", allow_redirects=True); print("   sign-in", r.status_code, r.url[:120], re.findall(r"<title[^>]*>([^<]*)", r.text)[:1], [x.url.split("?")[0] for x in r.history])
+    a = re.search(r'action="([^"]+)"', r.text)
+    if not a: print("   NO SIGN-IN FORM:", re.sub(r"<[^>]+>|\s+", " ", r.text)[-300:]); sys.exit(3)
+    import html, urllib.parse
+    u = urllib.parse.urljoin(r.url, html.unescape(a.group(1)))
+    r = S.post(u, data={"login": "admin@example.com", "password": "password"}, allow_redirects=True); print("   after", r.status_code, r.url[:140], [x.url.split("?")[0] for x in r.history])
+    tok = S.cookies.get("accessToken"); hd = {"Authorization": "Bearer " + (tok or "")}
+    i = j("POST", "/api/auth.info", headers=hd, json={}).json()["data"]; print("   user", i["user"]["email"] if "email" in i["user"] else i["user"]["name"], i["user"].get("role"))
+    if what == "make": j("POST", "/api/collections.create", headers=hd, json={"name": "Kept"})
+    c = [x["name"] for x in j("POST", "/api/collections.list", headers=hd, json={}).json()["data"]]; print("   collections", c); assert "Kept" in c
+globals()[app.replace("-", "")](); print("   OK", app, what)
