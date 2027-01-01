@@ -10,9 +10,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: chatwoot-update-2, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
-          - { n: chatwoot-update-5, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.1.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.1.0;chatwoot-rails=chatwoot/chatwoot:v4.5.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.5.2;chatwoot-rails=chatwoot/chatwoot:v4.9.2 chatwoot-sidekiq=chatwoot/chatwoot:v4.9.2;chatwoot-rails=chatwoot/chatwoot:v4.13.0 chatwoot-sidekiq=chatwoot/chatwoot:v4.13.0;chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
-          - { n: seaweedfs-start, a: "seaweedfs 4902cbf105d534a5c2d60c0351ec0e3609a338ed one" }
+          - { n: calibre-start, a: "calibre 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one linuxserver/calibre=linuxserver/calibre:9.22.0" }
+          - { n: calibre-update, a: "calibre 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "calibre=linuxserver/calibre:9.22.0" }
+          - { n: openclaw-start, a: "openclaw 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one coollabsio/openclaw=coollabsio/openclaw:2026.12.26" }
+          - { n: openclaw-update, a: "openclaw 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "openclaw=coollabsio/openclaw:2026.12.26" }
+          - { n: authentik-many, a: "authentik 8e5030b2795dae8240ba9da5bb3a23c091bb6399 many dotenv:AUTHENTIK_TAG=2026.11.1" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml pillow --break-system-packages
