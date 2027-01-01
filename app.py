@@ -39,6 +39,11 @@ def calcom():
     nextauth()
 def appsmith():
     h = {"X-Requested-By": "Appsmith", "Origin": B}
+    for n in range(60):
+        r = S.get(B + "/api/v1/health", headers=h)
+        if r.status_code == 200: break
+        time.sleep(3)
+    print("   server ready after", n * 3, "s more:", r.status_code)
     S.get(B + "/api/v1/users/me", headers=h); x = S.cookies.get("XSRF-TOKEN")
     if x: h["X-XSRF-TOKEN"] = x
     if what == "make": j("POST", "/api/v1/users/super", ok=(200, 201, 302), data={"email": M, "password": P, "name": "Owner", "allowCollectingAnonymousData": "false", "signupForNewsletter": "false"}, headers=h, allow_redirects=False); S.cookies.clear(); S.get(B + "/api/v1/users/me", headers=h); h["X-XSRF-TOKEN"] = S.cookies.get("XSRF-TOKEN") or ""
@@ -47,7 +52,9 @@ def appsmith():
 def baserow():
     if what == "make": j("POST", "/api/user/", json={"name": "Owner", "email": M, "password": P, "language": "en", "authenticate": True})
     r = j("POST", "/api/user/token-auth/", json={"email": M, "password": P}).json(); print("   user", r["user"]["username"], "staff", r["user"].get("is_staff"))
-    w = j("GET", "/api/workspaces/", headers={"Authorization": "JWT " + (r.get("access_token") or r["token"])}).json(); print("   workspaces", len(w)); assert w
+    a = {"Authorization": "JWT " + (r.get("access_token") or r["token"])}
+    if what == "make": j("POST", "/api/workspaces/", json={"name": "Kept"}, headers=a)
+    w = j("GET", "/api/workspaces/", headers={"Authorization": "JWT " + (r.get("access_token") or r["token"])}).json(); print("   workspaces", [x["name"] for x in w]); assert "Kept" in [x["name"] for x in w]
 def strapi():
     if what == "make": j("POST", "/admin/register-admin", json={"firstname": "Owner", "lastname": "One", "email": M, "password": P})
     r = j("POST", "/admin/login", json={"email": M, "password": P}).json(); print("   admin", r["data"]["user"]["email"])

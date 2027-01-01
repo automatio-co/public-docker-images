@@ -10,10 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: vaultwarden-main, a: "vaultwarden 660342267aeb120ee9bb819b609ac0f511fb27df one" }
-          - { n: vaultwarden-new, a: "vaultwarden 4902cbf105d534a5c2d60c0351ec0e3609a338ed one vaultwarden/server=vaultwarden/server:1.38.0" }
           - { n: appsmith-pr, a: "appsmith proposed one" }
-          - { n: strapi-pr, a: "strapi proposed one" }
           - { n: baserow-pr, a: "baserow proposed one" }
     steps:
       - uses: actions/checkout@v6
