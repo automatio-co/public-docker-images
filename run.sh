@@ -4,13 +4,13 @@ app=$1; python3 render.py "$@" || exit 1
 sudo tee -a /etc/hosts < run/hosts >/dev/null; docker network create edge >/dev/null
 docker compose -p edge -f run/traefik.yml up -d 2>&1 | tail -1
 H=$(python3 -c "import json;print(json.load(open('run/meta.json'))['hosts'][0])")
-cd run/code; docker compose config -q || exit 1; docker compose pull -q; docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
-wait_up() { s=$SECONDS; while :; do c=$(curl -sk -L -o /tmp/p.html -w '%{http_code} %{url_effective}' https://$H/); case $c in 2*|3*) break;; esac; [ $((SECONDS-s)) -gt 600 ] && { echo "NOT UP after 600 s: $c"; docker compose ps; docker compose logs --tail 60; exit 1; }; sleep 3; done; echo "ANSWERS after $((SECONDS-s)) s: $c  title: $(grep -o '<title[^>]*>[^<]*' /tmp/p.html | head -1)"; }
+cd run/code; docker compose config -q || exit 1; echo "pull $(date +%T)"; timeout 600 docker compose pull -q || echo "PULL FAILED"; echo "pulled $(date +%T)"; docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+wait_up() { s=$SECONDS; while :; do c=$(curl -sk -m 20 -L -o /tmp/p.html -w '%{http_code} %{url_effective}' https://$H/); case $c in 2*|3*) break;; esac; [ $((SECONDS-s)) -gt 600 ] && { echo "NOT UP after 600 s: $c"; docker compose ps; docker compose logs --tail 60; exit 1; }; sleep 3; done; echo "ANSWERS after $((SECONDS-s)) s: $c  title: $(grep -o '<title[^>]*>[^<]*' /tmp/p.html | head -1)"; }
 up() { docker compose up -d 2>&1 | tail -2; wait_up; }
-echo "== first start"; up; sleep ${SETTLE:-20}; (cd ../..; python3 app.py $app make) ; a=$?
-google-chrome --headless=new --no-sandbox --ignore-certificate-errors --window-size=1280,900 --virtual-time-budget=20000 --screenshot=/tmp/shot.png https://$H/ >/dev/null 2>&1
+echo "== first start"; up; sleep ${SETTLE:-20}; (cd ../..; timeout 300 python3 app.py $app make) ; a=$?
+timeout 60 google-chrome --headless=new --no-sandbox --ignore-certificate-errors --window-size=1280,900 --virtual-time-budget=20000 --screenshot=/tmp/shot.png https://$H/ >/dev/null 2>&1
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}} pids {{.PIDs}}'
-echo "== restart (containers removed, volumes kept)"; docker compose down 2>&1 | tail -1; up; sleep ${SETTLE:-20}; (cd ../..; python3 app.py $app check); b=$?
+echo "== restart (containers removed, volumes kept)"; docker compose down 2>&1 | tail -1; up; sleep ${SETTLE:-20}; (cd ../..; timeout 300 python3 app.py $app check); b=$?
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}} pids {{.PIDs}}'; docker compose ps --format '{{.Service}} {{.Status}}'
 echo "== log lines"; docker compose logs 2>&1 | grep -iE "error|fatal|deprecat|must be set|required|warn" | cut -c1-220 | sort | uniq -c | sort -rn | head -25
 echo "RESULT $* make=$a check=$b"; [ $a$b = 00 ]

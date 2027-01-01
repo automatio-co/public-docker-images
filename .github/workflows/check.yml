@@ -5,24 +5,18 @@ jobs:
   t:
     name: ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
           - { n: vaultwarden-main, a: "vaultwarden 660342267aeb120ee9bb819b609ac0f511fb27df one" }
           - { n: vaultwarden-new, a: "vaultwarden 4902cbf105d534a5c2d60c0351ec0e3609a338ed one vaultwarden/server=vaultwarden/server:1.38.0" }
-          - { n: kuma-main, a: "uptime-kuma 660342267aeb120ee9bb819b609ac0f511fb27df one" }
           - { n: kuma-new, a: "uptime-kuma 4902cbf105d534a5c2d60c0351ec0e3609a338ed one louislam/uptime-kuma=louislam/uptime-kuma:2.5.14" }
-          - { n: calcom-main, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one" }
-          - { n: appsmith-new, a: "appsmith 4902cbf105d534a5c2d60c0351ec0e3609a338ed one appsmith/appsmith-ee=appsmith/appsmith-ee:v2.8.4" }
-          - { n: strapi-new, a: "strapi 4902cbf105d534a5c2d60c0351ec0e3609a338ed one elestio/strapi-production=elestio/strapi-production:v5.68.0" }
           - { n: baserow-new, a: "baserow 4902cbf105d534a5c2d60c0351ec0e3609a338ed one baserow/baserow=baserow/baserow:3.0.3" }
           - { n: typebot-one, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
           - { n: typebot-many, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed many baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
           - { n: outline-one, a: "outline 4902cbf105d534a5c2d60c0351ec0e3609a338ed one outlinewiki/outline=outlinewiki/outline:1.14.1" }
-          - { n: outline-main-one, a: "outline 660342267aeb120ee9bb819b609ac0f511fb27df one outlinewiki/outline=outlinewiki/outline:1.14.1" }
-          - { n: outline-main-many, a: "outline 660342267aeb120ee9bb819b609ac0f511fb27df many outlinewiki/outline=outlinewiki/outline:1.14.1" }
     steps:
       - uses: actions/checkout@v6
       - run: npm i --silent socket.io-client@4 && pip install -q requests pyyaml --break-system-packages

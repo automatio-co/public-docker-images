@@ -3,7 +3,11 @@ render.py <app> <commit> <mode: one|many> [image=new ...]"""
 import sys, tomllib, yaml, secrets, string, base64, re, os, pathlib, urllib.request, json
 app, commit, mode, *imgs = sys.argv[1:]
 base = f"https://cdn.jsdelivr.net/gh/Dokploy/templates@{commit}/blueprints/{app}/"
-get = lambda f: urllib.request.urlopen(base + f).read().decode()
+def get(f):
+    for k in range(4):
+        try: return urllib.request.urlopen(base + f, timeout=30).read().decode()
+        except OSError as e: print("try", k + 1, f, e, flush=True)
+    sys.exit("no template file " + f)
 t = tomllib.loads(get("template.toml")); compose = yaml.safe_load(get("docker-compose.yml"))
 n = [0]
 def gen(m):

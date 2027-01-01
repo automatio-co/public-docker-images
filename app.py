@@ -19,7 +19,7 @@ def vaultwarden():
     if what == "make":
         r = S.post(B + "/identity/accounts/register/send-verification-email", json={"email": M, "name": "Owner", "receiveMarketingEmails": False}, headers=hdr); print("   verification", r.status_code)
         body = {"email": M, "name": "Owner", "masterPasswordHash": h, "masterPasswordHint": None, "key": enc, "userSymmetricKey": enc, "kdf": 0, "kdfIterations": 600000, "userAsymmetricKeys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}, "keys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}}
-        if r.ok and r.text.strip('"'): body["emailVerificationToken"] = r.json()
+        if r.ok and r.text.strip('"'): body["emailVerificationToken"] = r.text.strip('"')
         j("POST", "/identity/accounts/register/finish", json=body, headers=hdr)
     t = j("POST", "/identity/connect/token", data={"grant_type": "password", "username": M, "password": h, "scope": "api offline_access", "client_id": "web", "deviceType": 9, "deviceIdentifier": "11111111-1111-4111-8111-111111111111", "deviceName": "chrome"}, headers=hdr).json()
     a = dict(hdr, Authorization="Bearer " + t["access_token"])
@@ -58,6 +58,9 @@ def typebot():
     if r.ok and "csrfToken" in r.text:
         r = S.post(B + "/api/auth/signin/nodemailer", data={"csrfToken": r.json()["csrfToken"], "email": "typebot@example.com", "callbackUrl": B, "json": "true"}, allow_redirects=False); print("   sign-in by mail", r.status_code, r.headers.get("location"), r.text[:200])
         r = S.get(B + "/api/auth/providers"); print("   ways to sign in", r.text[:300])
+    for _ in range(30):
+        if "User" in sh("cd run/code && docker compose exec -T typebot-db psql -U typebot -c '\\dt'").stdout: break
+        time.sleep(5)
     if what == "make": dc("""exec -T typebot-db psql -U typebot -c "insert into \\"User\\"(id,email,name,\\"updatedAt\\") values('u1','owner@example.com','Owner',now())" """)
     o = dc("""exec -T typebot-db psql -U typebot -tc "select email from \\"User\\" " """); assert M in o.stdout
 def outline():
