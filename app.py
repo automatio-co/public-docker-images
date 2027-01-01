@@ -90,11 +90,13 @@ def setting(k):
     return re.search(rf"^{k}=(.*)$", t, re.M).group(1).strip().strip('"')
 def rails(path, fields):
     r = S.get(B + path); print("   page", path, r.status_code, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1])
-    t = re.search(r'name="authenticity_token" value="([^"]+)"', r.text); t = t or re.search(r'name="csrf-token" content="([^"]+)"', r.text)
+    form = next((f for f in re.findall(r"(?s)<form.*?</form>", r.text) if "password" in f), "")
+    t = re.search(r'name="authenticity_token"[^>]*value="([^"]+)"', form) or re.search(r'name="csrf-token" content="([^"]+)"', r.text)
+    print("   fields", re.findall(r'name="([^"]+)"', form), "token", bool(t))
     return S.post(B + {"/registration/new": "/registration", "/sessions/new": "/sessions"}[path], data=dict(fields, authenticity_token=t.group(1) if t else ""), headers={"Origin": B, "Referer": B + path}, allow_redirects=False)
 def sure():
     if what == "make":
-        r = rails("/registration/new", {"user[email]": M, "user[password]": P, "user[password_confirmation]": P}); print("   register", r.status_code, r.headers.get("location"), re.sub(r"<[^>]+>|\s+", " ", r.text)[:200] if r.status_code == 422 else ""); assert r.status_code == 302
+        r = rails("/registration/new", {"user[email]": M, "user[password]": P, "user[password_confirmation]": P}); print("   register", r.status_code, r.headers.get("location"), [re.sub(r"<[^>]+>|\s+", " ", x).strip()[:300] for x in re.findall(r"(?s)text-red-600.*?</div>|<h1.*?</h1>|role=.alert.*?</div>", r.text)]); assert r.status_code == 302
         S.cookies.clear()
     r = rails("/sessions/new", {"email": M, "password": P}); print("   sign in", r.status_code, r.headers.get("location")); assert r.status_code in (302, 303) and "sessions" not in r.headers["location"]
     r = S.get(B + "/"); print("   after", r.status_code, r.url, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1]); assert r.ok and "sessions/new" not in r.url

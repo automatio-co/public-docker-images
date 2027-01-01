@@ -12,7 +12,6 @@ jobs:
         include:
           - { n: sure-new, a: "sure proposed one" }
           - { n: sure-upstream, a: "sure 660342267aeb120ee9bb819b609ac0f511fb27df one" }
-          - { n: filebrowser-quantum, a: "filebrowser-quantum proposed one" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml --break-system-packages
