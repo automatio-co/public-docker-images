@@ -3,7 +3,23 @@ render.py <app> <commit> <mode: one|many> [image=new ...]"""
 import sys, tomllib, yaml, secrets, string, base64, re, os, pathlib, urllib.request, json
 app, commit, mode, *imgs = sys.argv[1:]
 base = f"https://cdn.jsdelivr.net/gh/Dokploy/templates@{commit}/blueprints/{app}/"
+SEC = {}
+NATIVE = {"n8n": 5678, "ghost": 2368}
+NATIVE_TOML = f"""[variables]
+main_domain = "${{domain}}"
+[[config.domains]]
+serviceName = "{app}"
+port = {NATIVE.get(app, 0)}
+host = "${{main_domain}}"
+"""
 def get(f):
+    if commit == "native":  # our own template: {{NAME}} is filled at install, as the install workflow does
+        if f == "template.toml": return NATIVE_TOML
+        import yaml as y; t = open(f"native/{app}/docker-compose.yml").read(); host = f"{app}-1.pod.example.com"
+        for k, x in {"HOST": host, "URL": "https://" + host, "ADMIN_EMAIL": "owner@example.com", "ADMIN_PASSWORD": "CorrectHorse9Battery"}.items(): t = t.replace("{{" + k + "}}", x)
+        t = re.sub(r"\{\{(\w+)\}\}", lambda m: SEC.setdefault(m.group(1), secrets.token_hex(12)), t); d = y.safe_load(t); d.pop("networks", None)
+        for s in d["services"].values(): s.pop("networks", None); s.pop("labels", None)
+        return y.safe_dump(d, sort_keys=False)
     if commit == "proposed": return open(f"proposed/{app}/{f}").read()
     for k in range(4):
         try: return urllib.request.urlopen(base + f, timeout=30).read().decode()

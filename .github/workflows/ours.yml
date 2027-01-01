@@ -1,22 +1,29 @@
 name: one address, HTTPS
-on: { push: { branches: [template-start-check-2027-01-01], paths: [app.py, .github/workflows/ours.yml] } }
+on: { push: { branches: [template-start-check-2027-01-01], paths: [app.py, run.sh, render.py, .github/workflows/ours.yml] } }
 permissions: { contents: read }
 jobs:
   t:
-    name: https-${{ matrix.n }}
+    name: ${{ matrix.n }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { n: calcom-switch, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one", switch: "1" }
-          - { n: calcom-env, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one", close: "NEXT_PUBLIC_DISABLE_SIGNUP=true" }
+          - { n: immich-start, a: "immich 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one" }
+          - { n: immich-update, a: "immich 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "immich-server=ghcr.io/immich-app/immich-server:v3.4.2 immich-machine-learning=ghcr.io/immich-app/immich-machine-learning:v3.4.2" }
+          - { n: immich-update-db, a: "immich 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "immich-database=ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0;immich-server=ghcr.io/immich-app/immich-server:v3.4.2 immich-machine-learning=ghcr.io/immich-app/immich-machine-learning:v3.4.2" }
+          - { n: activepieces-start, a: "activepieces 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one" }
+          - { n: activepieces-update, a: "activepieces 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "activepieces=activepieces/activepieces:0.91.2" }
+          - { n: chatwoot-start, a: "chatwoot 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one" }
+          - { n: chatwoot-update, a: "chatwoot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "chatwoot-rails=chatwoot/chatwoot:v4.20.3 chatwoot-sidekiq=chatwoot/chatwoot:v4.20.3" }
+          - { n: registry-start, a: "registry 8e5030b2795dae8240ba9da5bb3a23c091bb6399 one" }
+          - { n: registry-update, a: "registry 4902cbf105d534a5c2d60c0351ec0e3609a338ed one", update: "registry=registry:3" }
     steps:
       - uses: actions/checkout@v6
-      - run: pip install -q requests pyyaml --break-system-packages
+      - run: pip install -q requests pyyaml pillow --break-system-packages
       - run: bash run.sh ${{ matrix.a }}
-        env: { CLOSE: "${{ matrix.close }}", SWITCH: "${{ matrix.switch }}" }
+        env: { UPDATE: "${{ matrix.update }}" }
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: "${{ matrix.n }}", path: /tmp/shot.png, if-no-files-found: ignore }

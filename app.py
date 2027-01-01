@@ -136,4 +136,98 @@ def filebrowserquantum():
     q = {"path": "/kept.txt", "source": "Files"}
     if what == "make": j("POST", "/api/resources", params=q, data=b"kept after a restart", headers=h)
     r = j("GET", "/api/resources/download", params={"source": "Files", "file": "/kept.txt"}, headers=h); print("   file", r.text[:40]); assert r.text == "kept after a restart"
+def n8n():
+    P = "CorrectHorse9Battery"; hd = {"browser-id": "check"}
+    st = j("GET", "/rest/settings").json()["data"]; print("   version", st.get("versionCli"), "setup page", st["userManagement"]["showSetupOnFirstLoad"]); assert not st["userManagement"]["showSetupOnFirstLoad"]
+    r = S.post(B + "/rest/owner/setup", json={"email": "stranger@example.com", "firstName": "A", "lastName": "B", "password": "Stranger9Battery"}, headers=hd); print("   a stranger's setup", r.status_code); assert r.status_code >= 400
+    j("POST", "/rest/login", json={"emailOrLdapLoginId": M, "password": P}, headers=hd)
+    if what == "make":
+        hook = {"id": "a1", "name": "Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "webhookId": "kept-hook", "parameters": {"path": "kept", "responseMode": "lastNode", "options": {}}}
+        code = {"id": "a2", "name": "Code", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0], "parameters": {"jsCode": "return [{json:{kept: 6*7}}]"}}
+        w = j("POST", "/rest/workflows", json={"name": "Kept", "nodes": [hook, code], "connections": {"Webhook": {"main": [[{"node": "Code", "type": "main", "index": 0}]]}}, "settings": {}, "active": False}, headers=hd).json()["data"]
+        j("POST", f"/rest/workflows/{w['id']}/activate", json={"versionId": w.get("versionId")}, headers=hd)
+        j("POST", "/rest/credentials", json={"name": "Kept key", "type": "httpHeaderAuth", "data": {"name": "X-A", "value": "kept-value"}}, headers=hd); time.sleep(3)
+    w = [x for x in j("GET", "/rest/workflows", headers=hd).json()["data"] if x["name"] == "Kept"]; print("   workflow", len(w), "active", w and (w[0].get("active") or bool(w[0].get("activeVersionId")))); assert w
+    c = [x for x in j("GET", "/rest/credentials", headers=hd).json()["data"] if x["name"] == "Kept key"]; assert c
+    d = j("GET", f"/rest/credentials/{c[0]['id']}", params={"includeData": "true"}, headers=hd).json()["data"]; print("   saved key opens", bool(d.get("data")))
+    for k in range(20):
+        r = S.get(B + "/webhook/kept");
+        if r.ok: break
+        time.sleep(3)
+    print("   webhook", r.status_code, r.text[:80]); assert r.ok and "42" in r.text
+    e = j("GET", "/rest/executions", headers=hd).json()["data"]; print("   runs on record", e.get("count", len(e.get("results", []))))
+def ghost():
+    P = "CorrectHorse9Battery"; hd = {"Origin": B, "Accept-Version": "v6.0"}; A = "/ghost/api/admin"
+    st = j("GET", A + "/authentication/setup/").json()["setup"][0]; print("   set up", st["status"], "version", j("GET", A + "/site/").json()["site"]["version"]); assert st["status"]
+    r = S.post(B + A + "/authentication/setup/", json={"setup": [{"name": "X", "email": "stranger@example.com", "password": "Stranger9Battery", "blogTitle": "X"}]}, headers=hd); print("   a stranger's setup", r.status_code); assert r.status_code >= 400
+    r = S.post(B + A + "/session/", json={"username": M, "password": P}, headers=hd); print("   sign in", r.status_code, r.text[:120]); assert r.status_code == 201
+    if what == "make":
+        j("POST", A + "/posts/?source=html", json={"posts": [{"title": "Kept", "slug": "kept", "html": "<p>written on the old version</p>", "status": "published"}]}, headers=hd)
+        j("POST", A + "/members/", json={"members": [{"email": "reader@example.com", "name": "Reader"}]}, headers=hd)
+        png = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0000000030001b5c3a5a10000000049454e44ae426082")
+        r = j("POST", A + "/images/upload/", files={"file": ("kept.png", png, "image/png")}, data={"purpose": "image"}, headers=hd).json(); open("run/img", "w").write(r["images"][0]["url"])
+    r = S.get(B + "/kept/"); print("   post page", r.status_code); assert "written on the old version" in r.text
+    m = j("GET", A + "/members/", headers=hd).json()["members"]; print("   members", [x["email"] for x in m]); assert m
+    u = open("run/img").read(); r = S.get(u); print("   picture", r.status_code, len(r.content)); assert r.ok
+def immich():
+    import datetime
+    if what == "make": j("POST", "/api/auth/admin-sign-up", json={"email": M, "password": P, "name": "Owner"})
+    v = j("GET", "/api/server/version").json(); print("   version", v)
+    t = j("POST", "/api/auth/login", json={"email": M, "password": P}).json()["accessToken"]; hd = {"Authorization": "Bearer " + t}
+    from PIL import Image; import io
+    if what == "make":
+        im = Image.new("RGB", (640, 480), (200, 30, 30)); im.paste((20, 20, 220), (100, 100, 400, 300)); b = io.BytesIO(); im.save(b, "JPEG"); open("run/kept.jpg", "wb").write(b.getvalue()); now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        a = j("POST", "/api/assets", data={"deviceAssetId": "kept-1", "deviceId": "check", "fileCreatedAt": now, "fileModifiedAt": now, "isFavorite": "false"} if v["major"] < 3 else {"fileCreatedAt": now, "fileModifiedAt": now}, files={"assetData": ("kept.jpg", b.getvalue(), "image/jpeg")}, headers=hd).json()
+        j("POST", "/api/albums", json={"albumName": "Kept", "assetIds": [a["id"]]}, headers=hd); open("run/asset", "w").write(a["id"])
+    al = j("GET", "/api/albums", headers=hd).json(); print("   albums", [(x["albumName"], x.get("assetCount")) for x in al]); assert any(x["albumName"] == "Kept" for x in al)
+    i = open("run/asset").read(); r = j("GET", f"/api/assets/{i}/original", headers=hd); print("   picture the same", r.content == open("run/kept.jpg", "rb").read()); assert r.content == open("run/kept.jpg", "rb").read()
+    for k in range(40):
+        r = S.get(B + f"/api/assets/{i}/thumbnail", headers=hd)
+        if r.ok: break
+        time.sleep(3)
+    print("   small picture", r.status_code, len(r.content)); assert r.ok
+    for k in range(40):  # the machine-learning service and the vector index
+        r = S.post(B + "/api/search/smart", json={"query": "a blue rectangle"}, headers=hd, timeout=120); n = r.json().get("assets", {}).get("total") if r.ok else None
+        if n: break
+        time.sleep(6)
+    print("   search by words", r.status_code, n, "" if r.ok else r.text[:200]); assert n
+def activepieces():
+    if what == "make": j("POST", "/api/v1/authentication/sign-up", json={"email": M, "password": P, "firstName": "Owner", "lastName": "Test", "trackEvents": False, "newsLetter": False})
+    print("   version", S.get(B + "/api/v1/flags").json().get("CURRENT_VERSION"))
+    r = j("POST", "/api/v1/authentication/sign-in", json={"email": M, "password": P}).json(); hd = {"Authorization": "Bearer " + r["token"]}; pid = r.get("projectId")
+    if what == "make":
+        f = j("POST", "/api/v1/flows", json={"displayName": "Kept", "projectId": pid}, headers=hd).json(); open("run/flow", "w").write(f["id"])
+    l = j("GET", "/api/v1/flows", params={"projectId": pid}, headers=hd).json()["data"]; print("   flows", [x["version"]["displayName"] for x in l]); assert any(x["version"]["displayName"] == "Kept" for x in l)
+    f = j("GET", "/api/v1/flows/" + open("run/flow").read(), headers=hd).json(); print("   flow opens", f["version"]["trigger"]["type"], "schema", f["version"].get("schemaVersion"))
+    r = S.post(B + "/api/v1/authentication/sign-up", json={"email": "stranger@example.com", "password": P, "firstName": "A", "lastName": "B", "trackEvents": False, "newsLetter": False}); print("   a stranger signs up", r.status_code, r.text[:120])
+def chatwoot():
+    P = "Correct-Horse-9-Battery!"
+    if what == "make":
+        r = S.get(B + "/installation/onboarding"); t = re.search(r'name="authenticity_token"[^>]*value="([^"]+)"', r.text); print("   first page", r.status_code, "form", sorted(set(re.findall(r'name="([^"]+)"', r.text)))[:12])
+        r = S.post(B + "/installation/onboarding", data={"authenticity_token": t.group(1) if t else "", "user[name]": "Owner", "user[company]": "Kept Ltd", "user[email]": M, "user[password]": P}, headers={"Origin": B, "Referer": B + "/installation/onboarding"}, allow_redirects=False); print("   owner made", r.status_code, r.headers.get("location")); assert r.status_code in (302, 303)
+        S.cookies.clear()
+    r = S.get(B + "/installation/onboarding", allow_redirects=False); print("   first page now", r.status_code, r.headers.get("location"))
+    r = j("POST", "/auth/sign_in", json={"email": M, "password": P}); hd = {k: r.headers[k] for k in ("access-token", "client", "uid")}; ac = r.json()["data"]["account_id"]; A = f"/api/v1/accounts/{ac}"
+    if what == "make":
+        c = j("POST", A + "/contacts", json={"name": "Kept Contact", "email": "kept@example.com"}, headers=hd).json()["payload"]["contact"]
+        ib = j("POST", A + "/inboxes", json={"name": "Kept inbox", "channel": {"type": "api", "webhook_url": ""}}, headers=hd).json()
+        ci = j("POST", A + f"/contacts/{c['id']}/contact_inboxes", json={"inbox_id": ib["id"]}, headers=hd).json()
+        cv = j("POST", A + "/conversations", json={"source_id": ci["source_id"], "inbox_id": ib["id"], "contact_id": c["id"]}, headers=hd).json()
+        j("POST", A + f"/conversations/{cv['id']}/messages", json={"content": "kept words", "message_type": "outgoing"}, headers=hd); open("run/conv", "w").write(str(cv["id"]))
+    l = j("GET", A + "/contacts", headers=hd).json()["payload"]; print("   contacts", [x["name"] for x in l]); assert any(x["name"] == "Kept Contact" for x in l)
+    m = j("GET", A + f"/conversations/{open('run/conv').read()}/messages", headers=hd).json()["payload"]; print("   messages", [x.get("content") for x in m][:4]); assert any(x.get("content") == "kept words" for x in m)
+    v = S.get(B + "/api"); print("   version", v.text[:160])
+def registry():
+    import hashlib
+    u, p = (setting("USERNAME"), setting("PASSWORD")) if "USERNAME=" in open("run/code/.env").read() else ("docker", "password")
+    r = S.get(B + "/v2/"); print("   without a login", r.status_code); assert r.status_code == 401
+    r = S.get(B + "/v2/", auth=("docker", "password")); print("   with the login printed in the old template", r.status_code)
+    S.auth = (u, p); j("GET", "/v2/"); blob = b"kept layer " * 1000; cfg = json.dumps({"architecture": "amd64", "os": "linux", "rootfs": {"type": "layers", "diff_ids": []}}).encode(); dg = lambda x: "sha256:" + hashlib.sha256(x).hexdigest(); T = "application/vnd.docker.distribution.manifest.v2+json"
+    if what == "make":
+        for x in (blob, cfg):
+            r = j("POST", "/v2/kept/blobs/uploads/", ok=(202,)); l = r.headers["location"]; print("   upload at", re.sub(r"_state=[^&]+", "_state=", l)[:120]); l = l if l.startswith("http") else B + l
+            r = S.put(l, params={"digest": dg(x)}, data=x, headers={"Content-Type": "application/octet-stream"}); print("   stored", r.status_code); assert r.status_code == 201
+        man = json.dumps({"schemaVersion": 2, "mediaType": T, "config": {"mediaType": "application/vnd.docker.container.image.v1+json", "size": len(cfg), "digest": dg(cfg)}, "layers": [{"mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip", "size": len(blob), "digest": dg(blob)}]})
+        j("PUT", "/v2/kept/manifests/one", data=man, headers={"Content-Type": T})
+    print("   tags", j("GET", "/v2/kept/tags/list").json()); m = j("GET", "/v2/kept/manifests/one", headers={"Accept": T}).json(); r = j("GET", "/v2/kept/blobs/" + m["layers"][0]["digest"]); print("   layer the same", r.content == blob); assert r.content == blob
 globals()[app.replace("-", "")](); print("   OK", app, what)
