@@ -102,6 +102,14 @@ def sure():
     r = rails("/sessions/new", {"email": M, "password": P}); print("   sign in", r.status_code, r.headers.get("location")); assert r.status_code in (302, 303) and "sessions" not in r.headers["location"]
     r = S.get(B + "/"); print("   after", r.status_code, r.url, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1]); assert r.ok and "sessions/new" not in r.url
     S.cookies.clear(); r = rails("/sessions/new", {"email": M, "password": "wrong-password"}); print("   wrong password", r.status_code, r.headers.get("location")); assert r.status_code != 302 or "sessions" in r.headers.get("location", "")
+    if what == "make": return
+    # Sign-up is open to everyone who has the address; its owner can close it.
+    S.cookies.clear(); r = S.get(B + "/registration/new", allow_redirects=False); print("   sign-up before", r.status_code); assert r.status_code == 200
+    rails("/sessions/new", {"email": M, "password": P}); r = S.get(B + "/settings/hosting"); words = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r.text))
+    print("   settings", r.status_code, r.url, [w in words for w in ("Self-Hosting", "Invite Codes", "Onboarding")], "choice", re.findall(r'(?s)<select[^>]*setting\[onboarding_state\].*?</select>', r.text)[:1])
+    t = re.search(r'name="csrf-token" content="([^"]+)"', r.text).group(1)
+    r = S.post(B + "/settings/hosting", data={"_method": "patch", "setting[onboarding_state]": "closed"}, headers={"X-CSRF-Token": t, "Origin": B, "Referer": B + "/settings/hosting"}, allow_redirects=False); print("   close", r.status_code, r.headers.get("location")); assert r.status_code in (302, 303)
+    S.cookies.clear(); r = S.get(B + "/registration/new", allow_redirects=False); print("   sign-up after", r.status_code, r.headers.get("location")); assert r.status_code == 302 and "session" in r.headers["location"]
 def filebrowserquantum():
     import urllib.parse
     r = S.get(B + "/api/resources", params={"path": "/", "source": "Files"}); print("   without sign-in", r.status_code); assert r.status_code in (401, 403)
