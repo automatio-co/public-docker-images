@@ -1,0 +1,9 @@
+services:
+  baserow:
+    image: baserow/baserow:3.0.3
+    environment:
+      BASEROW_PUBLIC_URL: ${BASEROW_PUBLIC_URL}
+    volumes:
+      - baserow_data:/baserow/data
+volumes:
+  baserow_data:

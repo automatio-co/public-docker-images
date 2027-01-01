@@ -12,11 +12,9 @@ jobs:
         include:
           - { n: vaultwarden-main, a: "vaultwarden 660342267aeb120ee9bb819b609ac0f511fb27df one" }
           - { n: vaultwarden-new, a: "vaultwarden 4902cbf105d534a5c2d60c0351ec0e3609a338ed one vaultwarden/server=vaultwarden/server:1.38.0" }
-          - { n: kuma-new, a: "uptime-kuma 4902cbf105d534a5c2d60c0351ec0e3609a338ed one louislam/uptime-kuma=louislam/uptime-kuma:2.5.14" }
-          - { n: baserow-new, a: "baserow 4902cbf105d534a5c2d60c0351ec0e3609a338ed one baserow/baserow=baserow/baserow:3.0.3" }
-          - { n: typebot-one, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed one baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
-          - { n: typebot-many, a: "typebot 4902cbf105d534a5c2d60c0351ec0e3609a338ed many baptistearno/typebot-builder=baptistearno/typebot-builder:3.21.2 baptistearno/typebot-viewer=baptistearno/typebot-viewer:3.21.2" }
-          - { n: outline-one, a: "outline 4902cbf105d534a5c2d60c0351ec0e3609a338ed one outlinewiki/outline=outlinewiki/outline:1.14.1" }
+          - { n: appsmith-pr, a: "appsmith proposed one" }
+          - { n: strapi-pr, a: "strapi proposed one" }
+          - { n: baserow-pr, a: "baserow proposed one" }
     steps:
       - uses: actions/checkout@v6
       - run: npm i --silent socket.io-client@4 && pip install -q requests pyyaml --break-system-packages

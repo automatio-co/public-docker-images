@@ -18,7 +18,7 @@ def vaultwarden():
     enc = "2." + "|".join(base64.b64encode(b"x" * n).decode() for n in (16, 64, 32))
     if what == "make":
         r = S.post(B + "/identity/accounts/register/send-verification-email", json={"email": M, "name": "Owner", "receiveMarketingEmails": False}, headers=hdr); print("   verification", r.status_code)
-        body = {"email": M, "name": "Owner", "masterPasswordHash": h, "masterPasswordHint": None, "key": enc, "userSymmetricKey": enc, "kdf": 0, "kdfIterations": 600000, "userAsymmetricKeys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}, "keys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}}
+        body = {"email": M, "name": "Owner", "masterPasswordHash": h, "masterPasswordHint": None, "userSymmetricKey": enc, "kdf": 0, "kdfIterations": 600000, "userAsymmetricKeys": {"publicKey": "AAAA", "encryptedPrivateKey": enc}}
         if r.ok and r.text.strip('"'): body["emailVerificationToken"] = r.text.strip('"')
         j("POST", "/identity/accounts/register/finish", json=body, headers=hdr)
     t = j("POST", "/identity/connect/token", data={"grant_type": "password", "username": M, "password": h, "scope": "api offline_access", "client_id": "web", "deviceType": 9, "deviceIdentifier": "11111111-1111-4111-8111-111111111111", "deviceName": "chrome"}, headers=hdr).json()
