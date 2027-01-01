@@ -15,7 +15,7 @@ host = "${{main_domain}}"
 def get(f):
     if commit == "native":  # our own template: {{NAME}} is filled at install, as the install workflow does
         if f == "template.toml": return NATIVE_TOML
-        import yaml as y; t = open(f"native/{app}/docker-compose.yml").read(); host = f"{app}-1.pod.example.com"
+        import yaml as y; t = open(f"native/{app}/docker-compose.yml").read(); host = "pod.example.com"
         for k, x in {"HOST": host, "URL": "https://" + host, "ADMIN_EMAIL": "owner@example.com", "ADMIN_PASSWORD": "CorrectHorse9Battery"}.items(): t = t.replace("{{" + k + "}}", x)
         t = re.sub(r"\{\{(\w+)\}\}", lambda m: SEC.setdefault(m.group(1), secrets.token_hex(12)), t); d = y.safe_load(t); d.pop("networks", None)
         for s in d["services"].values(): s.pop("networks", None); s.pop("labels", None)
@@ -33,6 +33,7 @@ def gen(m):
     L = int(a or 16)
     if k == "password": return "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(int(a or 16)))
     if k == "base64": return base64.b64encode(secrets.token_bytes(int(a or 32))).decode()
+    if k == "username": return "user" + secrets.token_hex(4)
     if k == "hash": return secrets.token_hex(int(a or 8) )[:int(a or 8)] if a else secrets.token_hex(4)
     return m.group(0)
 v = {}
