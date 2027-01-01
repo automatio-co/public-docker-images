@@ -43,6 +43,8 @@ for m in mounts:
     p.write_text(s)
 for i in imgs:
     a, _, b = i.partition("="); hit = 0
+    if a.startswith("env:"):
+        k, _, x = a[4:].partition("."); compose["services"][k]["environment"][x] = b; continue
     for s in compose["services"].values():
         if s["image"].split(":")[0] == a: s["image"] = b; hit = 1
     assert hit, i
