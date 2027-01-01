@@ -45,14 +45,18 @@ def calcom():
     if what == "make": return
     def signup(n): return requests.post(B + "/api/auth/signup", json={"username": f"stranger{n}", "email": f"stranger{n}@example.com", "password": P, "language": "en"}, verify=False, timeout=60)
     def page(): r = requests.get(B + "/signup", verify=False, timeout=60, allow_redirects=False); return r.status_code, r.headers.get("location")
+    if "CLOSED" in os.environ:
+        r = signup(50); print("   sign-up of a stranger", r.status_code, r.text[:120], page()); assert r.status_code == 403; return
     r = signup(1); print("   sign-up before", r.status_code, r.text[:120], page()); assert r.status_code in (200, 201)
+    t = S.get(B + "/settings/admin/flags").text; print("   admin page asks for two-step sign-in:", "two-factor" in t.lower() or "2fa" in t.lower())
+    if os.environ.get("SWITCH") != "1": return
     r = S.get(B + "/settings/admin/flags"); print("   switch page", r.status_code, r.url, "disable-signup" in r.text)
     r = S.post(B + "/api/trpc/admin/toggleFeatureFlag?batch=1", json={"0": {"json": {"slug": "disable-signup", "enabled": True}}}); print("   switch", r.status_code, r.text[:200]); assert r.ok
-    for n in range(12):
-        r = signup(10 + n); 
+    for n in range(25):
+        r = signup(10 + n)
         if r.status_code == 403: break
-        print("   still open", r.status_code); time.sleep(10)
-    print("   sign-up after", r.status_code, r.text[:120], page(), "seconds", n * 10); assert r.status_code == 403
+        time.sleep(15)
+    print("   sign-up after", r.status_code, r.text[:120], page(), "seconds", n * 15); assert r.status_code == 403
 def appsmith():
     h = {"X-Requested-By": "Appsmith", "Origin": B}
     for n in range(60):

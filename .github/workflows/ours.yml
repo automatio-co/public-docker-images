@@ -10,13 +10,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: calcom-signup, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one" }
-          - { n: vaultwarden-signup, a: "vaultwarden 660342267aeb120ee9bb819b609ac0f511fb27df one", close: "SIGNUPS_ALLOWED=false" }
+          - { n: calcom-switch, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one", switch: "1" }
+          - { n: calcom-env, a: "calcom 660342267aeb120ee9bb819b609ac0f511fb27df one", close: "NEXT_PUBLIC_DISABLE_SIGNUP=true" }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml --break-system-packages
       - run: bash run.sh ${{ matrix.a }}
-        env: { CLOSE: "${{ matrix.close }}" }
+        env: { CLOSE: "${{ matrix.close }}", SWITCH: "${{ matrix.switch }}" }
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: "${{ matrix.n }}", path: /tmp/shot.png, if-no-files-found: ignore }

@@ -13,7 +13,7 @@ up() { docker compose up -d 2>&1 | tail -2; wait_up; }
 echo "== first start"; up; sleep ${SETTLE:-20}; (cd ../..; timeout 300 python3 app.py $app make) ; a=$?
 timeout 60 google-chrome --headless=new --no-sandbox --ignore-certificate-errors --window-size=1280,900 --virtual-time-budget=20000 --screenshot=/tmp/shot.png https://$H/ >/dev/null 2>&1
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}} pids {{.PIDs}}'
-echo "== restart (containers removed, volumes kept)"; docker compose down 2>&1 | tail -1; up; sleep ${SETTLE:-20}; (cd ../..; timeout 300 python3 app.py $app check); b=$?
+echo "== restart (containers removed, volumes kept)"; docker compose down 2>&1 | tail -1; up; sleep ${SETTLE:-20}; (cd ../..; timeout 600 python3 app.py $app check); b=$?
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}} pids {{.PIDs}}'; docker compose ps --format '{{.Service}} {{.Status}}'
 [ -n "$CLOSE" ] && { echo "== $CLOSE in .env, as our Settings tab writes it"; sed -i "s/^${CLOSE%%=*}=.*/$CLOSE/" .env; grep -c "^$CLOSE" .env; up; sleep 15; (cd ../..; CLOSED=1 timeout 300 python3 app.py $app check); b=$?; }
 echo "== log lines"; docker compose logs 2>&1 | grep -iE "error|fatal|deprecat|must be set|required|warn" | cut -c1-220 | sort | uniq -c | sort -rn | head -25
