@@ -231,4 +231,91 @@ def registry():
         man = json.dumps({"schemaVersion": 2, "mediaType": T, "config": {"mediaType": "application/vnd.docker.container.image.v1+json", "size": len(cfg), "digest": dg(cfg)}, "layers": [{"mediaType": "application/vnd.docker.image.rootfs.diff.tar.gzip", "size": len(blob), "digest": dg(blob)}]})
         j("PUT", "/v2/kept/manifests/one", data=man, headers={"Content-Type": T})
     print("   tags", j("GET", "/v2/kept/tags/list").json()); m = j("GET", "/v2/kept/manifests/one", headers={"Accept": T}).json(); r = j("GET", "/v2/kept/blobs/" + m["layers"][0]["digest"]); print("   layer the same", r.content == blob); assert r.content == blob
-globals()[app.replace("-", "")](); print("   OK", app, what)
+def umami():
+    P = "Correct-Horse-9-Battery"
+    r = S.post(B + "/api/auth/login", json={"username": "admin", "password": "umami"}); print("   the password of its manual", r.status_code)
+    if what == "make":
+        hd = {"Authorization": "Bearer " + r.json()["token"]}; r = S.post(B + "/api/me/password", json={"currentPassword": "umami", "newPassword": P}, headers=hd); print("   new password", r.status_code, r.text[:100]); assert r.ok
+    else: assert r.status_code == 401
+    hd = {"Authorization": "Bearer " + j("POST", "/api/auth/login", json={"username": "admin", "password": P}).json()["token"]}
+    if what == "make":
+        w = j("POST", "/api/websites", json={"name": "Kept", "domain": "kept.example.com"}, headers=hd).json(); open("run/site", "w").write(w["id"])
+    w = open("run/site").read(); l = j("GET", "/api/websites", headers=hd).json(); print("   sites", [x["name"] for x in l["data"]]); assert l["data"]
+    r = S.post(B + "/api/send", json={"type": "event", "payload": {"website": w, "hostname": "kept.example.com", "url": "/" + what, "title": "t", "language": "en", "screen": "1280x900", "referrer": ""}}, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"}); print("   visit counted", r.status_code, r.text[:60]); assert r.ok
+    time.sleep(3); n = int(time.time() * 1000); s = j("GET", f"/api/websites/{w}/stats", params={"startAt": n - 86400000, "endAt": n + 60000}, headers=hd).json(); v = s["pageviews"]; v = v["value"] if isinstance(v, dict) else v; print("   page views", v); assert int(v) >= (1 if what == "make" else 2)
+def changedetection():
+    r = S.get(B + "/"); print("   opens without a login", r.status_code, "Watch" in r.text or "watch" in r.text)
+    if what == "make":
+        t = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', r.text).group(1)
+        r = S.post(B + "/form/add/quickwatch", data={"csrf_token": t, "url": "https://example.com/kept", "tags": "", "processor": "text_json_diff", "watch_submit_button": "Watch"}, headers={"Referer": B + "/"}); print("   added", r.status_code)
+    r = S.get(B + "/"); print("   kept address on the list", "example.com/kept" in r.text); assert "example.com/kept" in r.text
+def trilium_next():
+    r = S.get(B + "/", allow_redirects=False); print("   first page", r.status_code, r.headers.get("location"))
+    if what == "make":
+        r = S.post(B + "/api/setup/new-document", json={}); print("   new notebook", r.status_code); time.sleep(8)
+        r = S.get(B + "/set-password"); t = re.search(r'name="_csrf"[^>]*value="([^"]*)"', r.text); r = S.post(B + "/set-password", data={"password1": P, "password2": P, **({"_csrf": t.group(1)} if t else {})}, allow_redirects=False); print("   password set", r.status_code, r.headers.get("location"))
+    r = S.post(B + "/etapi/auth/login", json={"password": "wrong-password"}); print("   wrong password", r.status_code); assert r.status_code == 401
+    t = j("POST", "/etapi/auth/login", json={"password": P}).json()["authToken"]; hd = {"Authorization": t}; print("   version", j("GET", "/etapi/app-info", headers=hd).json().get("appVersion"))
+    if what == "make": j("POST", "/etapi/create-note", json={"parentNoteId": "root", "title": "Kept", "type": "text", "content": "<p>kept words</p>"}, headers=hd)
+    l = j("GET", "/etapi/notes", params={"search": "kept words"}, headers=hd).json()["results"]; print("   notes", [x["title"] for x in l]); assert any(x["title"] == "Kept" for x in l)
+def authentik():
+    H = lambda: {"X-authentik-CSRF": S.cookies.get("authentik_csrf") or "", "Referer": B + "/", "Accept": "application/json"}
+    def flow(slug, answers):
+        u = f"/api/v3/flows/executor/{slug}/?query="; r = S.get(B + u, headers=H()); d = r.json()
+        for k in range(8):
+            c = d.get("component"); print("   ", slug, c, {x: y for x, y in (d.get("response_errors") or {}).items()})
+            if c in ("xak-flow-redirect", "ak-stage-access-denied"): return d
+            r = S.post(B + u, json=dict(answers.get(c, {}), component=c), headers=H()); d = r.json()
+        return d
+    for k in range(40):
+        r = S.get(B + "/api/v3/flows/executor/initial-setup/?query=" if what == "make" else B + "/api/v3/root/config/", headers=H())
+        if r.status_code == 200: break
+        time.sleep(6)
+    print("   ready", r.status_code)
+    if what == "make":
+        d = flow("initial-setup", {"ak-stage-prompt": {"email": M, "password": P, "password_repeat": P}}); S.cookies.clear()
+    d = flow("default-authentication-flow", {"ak-stage-identification": {"uid_field": "akadmin", "password": P}, "ak-stage-password": {"password": P}}); assert d["component"] == "xak-flow-redirect"
+    me = j("GET", "/api/v3/core/users/me/", headers=H()).json()["user"]; print("   signed in", me["username"], "admin", me.get("is_superuser"))
+    if what == "make": j("POST", "/api/v3/core/applications/", json={"name": "Kept", "slug": "kept"}, headers=H())
+    l = j("GET", "/api/v3/core/applications/", params={"superuser_full_list": "true"}, headers=H()).json()["results"]; print("   apps", [x["name"] for x in l]); assert l
+    print("   version", j("GET", "/api/v3/admin/version/", headers=H()).json()["version_current"])
+def penpot():
+    R = "/api/rpc/command/"; hd = {"Accept": "application/json"}
+    if what == "make":
+        t = j("POST", R + "prepare-register-profile", json={"email": M, "password": P, "fullname": "Owner"}, headers=hd).json()
+        r = j("POST", R + "register-profile", json={"token": t["token"], "fullname": "Owner", "acceptNewsletterUpdates": False}, headers=hd); S.cookies.clear()
+    r = S.post(B + R + "login-with-password", json={"email": M, "password": "wrong-password"}, headers=hd); print("   wrong password", r.status_code); assert r.status_code >= 400
+    u = j("POST", R + "login-with-password", json={"email": M, "password": P}, headers=hd).json(); team = u.get("defaultTeamId") or u.get("default-team-id")
+    if what == "make":
+        p = j("POST", R + "create-project", json={"teamId": team, "name": "Kept"}, headers=hd).json(); j("POST", R + "create-file", json={"projectId": p["id"], "name": "Kept drawing"}, headers=hd)
+    l = j("POST", R + "get-projects", json={"teamId": team}, headers=hd).json(); print("   projects", [x["name"] for x in l]); p = [x for x in l if x["name"] == "Kept"]; assert p
+    f = j("POST", R + "get-project-files", json={"projectId": p[0]["id"]}, headers=hd).json(); print("   files", [x["name"] for x in f]); assert f
+    r = j("POST", R + "get-file", json={"id": f[0]["id"]}, headers=hd); print("   file opens", len(r.content))
+def arangodb():
+    r = S.get(B + "/_api/version"); print("   without a login", r.status_code); assert r.status_code == 401
+    S.auth = ("root", setting("ARANGO_PASSWORD")); print("   version", j("GET", "/_api/version").json()["version"])
+    if what == "make": j("POST", "/_api/collection", json={"name": "kept"}); j("POST", "/_api/document/kept", json={"_key": "one", "v": "kept words"}, ok=(201, 202))
+    d = j("GET", "/_api/document/kept/one").json(); print("   row", d["v"]); assert d["v"] == "kept words"
+    c = j("POST", "/_api/cursor", json={"query": "FOR d IN kept RETURN d.v"}).json()["result"]; assert c == ["kept words"]
+def authorizer():
+    q = lambda s, v={}, **h: S.post(B + "/graphql", json={"query": s, "variables": v}, headers=dict({"Origin": B}, **h))
+    if what == "make": r = q("mutation($p:SignUpInput!){signup(params:$p){message user{id email}}}", {"p": {"email": M, "password": P + "1!", "confirm_password": P + "1!"}}); print("   sign up", r.status_code, r.text[:200])
+    r = q("mutation($p:LoginInput!){login(params:$p){message access_token user{email}}}", {"p": {"email": M, "password": P + "1!"}}); print("   sign in", r.status_code, re.sub(r'"access_token":"[^"]+"', '"access_token":"…"', r.text[:900])[:200]); assert r.json()["data"]["login"]["access_token"]
+    r = q("query{_users{users{email}}}", **{"x-authorizer-admin-secret": "wrong"}); print("   wrong admin word", r.text[:120])
+    r = q("query{_users{users{email}}}", **{"x-authorizer-admin-secret": setting("ADMIN_SECRET")}); print("   as admin", r.text[:160]); assert M in r.text
+def calibre():
+    r = S.get(B + "/"); print("   without a login", r.status_code)
+    r = S.get(B + "/", auth=("abc", setting("PASSWORD"))); print("   with the login", r.status_code, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1]); assert r.ok
+    if what == "make": dc("""exec -T -u abc calibre sh -c 'echo kept words > /tmp/kept.txt; HOME=/config calibredb add /tmp/kept.txt --title Kept --with-library /config/kept-library'""")
+    r = dc("exec -T -u abc calibre sh -c 'HOME=/config calibredb list --with-library /config/kept-library; calibredb --version'"); assert "Kept" in r.stdout
+def seaweedfs():
+    r = S.post(B + "/kept/one.txt", files={"file": ("one.txt", b"kept words")}) if what == "make" else S.get(B + "/"); print("   a stranger without a login", "writes" if what == "make" else "reads the list", r.status_code)
+    r = S.get(B + "/kept/one.txt"); print("   reads the file", r.status_code, r.text[:40]); assert r.text == "kept words"
+def openclaw():
+    r = S.get(B + "/"); print("   without a login", r.status_code)
+    S.auth = (setting("AUTH_USERNAME"), setting("AUTH_PASSWORD")); r = S.get(B + "/"); print("   with the login", r.status_code, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1]); assert r.ok
+    r = S.get(B + "/healthz"); print("   health", r.status_code, r.text[:120])
+    if what == "make": dc("exec -T openclaw sh -c 'mkdir -p /data/workspace && echo kept words > /data/workspace/kept.txt'")
+    assert "kept words" in dc("exec -T openclaw cat /data/workspace/kept.txt").stdout
+    dc("exec -T openclaw sh -c 'openclaw --version; openclaw config get gateway.auth.mode; openclaw health 2>&1 | head -5'")
+globals()[app.replace("-", "_") if app.replace("-", "_") in globals() else app.replace("-", "")](); print("   OK", app, what)
