@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { include: [{"app": "glance", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "rss-bridge", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "searxng", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "it-tools", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "omni-tools", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "libretranslate", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "ntfy", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "excalidraw", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "netdata", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "portainer", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}] }
+      matrix: { include: [{"app": "adguardhome", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "hoppscotch", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "nocodb", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "barrage", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "syncthing", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}, {"app": "cyberchef", "commit": "4902cbf105d534a5c2d60c0351ec0e3609a338ed"}] }
     steps:
       - uses: actions/checkout@v6
       - run: pip install -q requests pyyaml --break-system-packages
