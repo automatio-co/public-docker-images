@@ -112,7 +112,7 @@ nets = {k: {} if (x or {}).get("external") else x for k, x in (compose.get("netw
 compose["networks"] = {**nets, "edge": {"external": True}}
 (root / "code" / ".env").write_text(envtxt)
 (root / "code" / "docker-compose.yml").write_text(yaml.safe_dump(compose, sort_keys=False))
-alias = {"services": {"traefik": {"image": "traefik:v3.6", "command": ["--providers.docker=true", "--providers.docker.exposedbydefault=false", "--entrypoints.websecure.address=:443", "--log.level=ERROR"], "volumes": ["/var/run/docker.sock:/var/run/docker.sock:ro"], "networks": {"edge": {"aliases": allh}}}}, "networks": {"edge": {"external": True}}}
+alias = {"services": {"traefik": {"image": "traefik:v3.6", "command": ["--providers.docker=true", "--providers.docker.exposedbydefault=false", "--entrypoints.websecure.address=:443", "--log.level=ERROR", "--providers.file.directory=/dynamic", "--providers.file.watch=true"], "volumes": ["/var/run/docker.sock:/var/run/docker.sock:ro", "/tmp/dynamic:/dynamic:ro"], "networks": {"edge": {"aliases": allh}}}}, "networks": {"edge": {"external": True}}}
 (root / "traefik.yml").write_text(yaml.safe_dump(alias))
 (root / "hosts").write_text("".join(f"127.0.0.1 {h}\n" for h in allh))
 json.dump({"hosts": [d["host"] for d in doms]}, open(root / "meta.json", "w"))

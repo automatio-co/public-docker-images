@@ -37,5 +37,13 @@ def passbolt():
     o = dc("exec -T passbolt su -s /bin/bash -c '/usr/share/php/passbolt/bin/cake passbolt register_user -u owner@example.com -f Own -l Er -r admin' www-data"); print("   the command:", re.sub(r"[0-9a-f-]{36}", "<id>", re.sub(r"\s+", " ", o))[-420:])
 def barrage(): q("GET", "/login")
 def glance(): print("   users in the config:", bool(re.search(r"(?m)^auth:", sh("cat run/files/app/config/*.yml"))))
+def portainer():
+    r = requests.post(B + "/api/users/admin/init", json={"Username": "stranger", "Password": "CorrectHorse9Battery"}, verify=False); print("   a stranger makes the administrator without the token", r.status_code, r.text[:200])
+    l = dc("logs"); m = re.search(r"(?i)setup.?token\W+(?:\w+=)?([0-9a-zA-Z_-]{16,})", l); print("   ", "\n    ".join(re.sub(r"[0-9a-zA-Z_-]{24,}", "<key>", x)[:220] for x in l.splitlines() if re.search("token", x, re.I)))
+def front():
+    pw = subprocess.run(["openssl", "passwd", "-apr1", "CorrectHorse9Battery"], capture_output=True, text=True).stdout.strip()
+    open("/tmp/dynamic/front.yml", "w").write(json.dumps({"http": {"routers": {"front": {"rule": "Host(`pod.example.com`)", "priority": 100000, "entryPoints": ["websecure"], "tls": {}, "middlewares": ["front"], "service": "app-1@docker"}}, "middlewares": {"front": {"basicAuth": {"users": ["owner:" + pw]}}}}}))
+    import time; time.sleep(8); r = requests.get(B + "/", verify=False); print("   FRONT without the password", r.status_code); r = requests.get(B + "/", auth=("owner", "CorrectHorse9Battery"), verify=False); print("   FRONT with it", r.status_code, re.findall(r"<title[^>]*>([^<]*)", r.text)[:1])
+if len(sys.argv) > 2: front(); sys.exit()
 f = globals().get(app.replace("-", "_"))
 print("ASKED"); f() if f else None
