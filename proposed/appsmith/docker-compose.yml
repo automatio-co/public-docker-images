@@ -1,9 +1,0 @@
-services:
-  appsmith:
-    image: appsmith/appsmith-ee:v2.8.4
-    volumes:
-      - appsmith-data:/appsmith-stacks
-    restart: unless-stopped
-
-volumes:
-  appsmith-data:
